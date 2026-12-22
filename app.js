@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 const $=s=>document.querySelector(s);
-const state={type:null,original:null,zip:null,xml:null,fileName:'my-cv',pdfPages:[],additions:[]};
+const state={type:null,original:null,zip:null,xml:null,fileName:'my-cv',pdfPages:[],additions:[],docxSections:[]};
 let timer;
 function toast(s){const e=$('#toast');e.textContent=s;e.classList.add('show');clearTimeout(timer);timer=setTimeout(()=>e.classList.remove('show'),3000)}
 function status(s){$('#fileStatus').textContent=s}
@@ -24,7 +24,7 @@ $('#cvFile').addEventListener('change',async e=>{const f=e.target.files[0];e.tar
 async function load(f){
  const ext=f.name.split('.').pop().toLowerCase();
  if(!['docx','pdf'].includes(ext)){toast('Choose a DOCX or PDF file.');return}
- state.type=ext;state.fileName=f.name.replace(/\.(docx|pdf)$/i,'')||'my-cv';state.original=await f.arrayBuffer();state.pdfPages=[];state.additions=[];state.zip=null;state.xml=null;
+ state.type=ext;state.fileName=f.name.replace(/\.(docx|pdf)$/i,'')||'my-cv';state.original=await f.arrayBuffer();state.pdfPages=[];state.additions=[];state.docxSections=[];state.zip=null;state.xml=null;$('#sectionEditor').classList.add('hidden');$('#sectionEditor').innerHTML='';
  $('#documentHost').innerHTML='';exports();status('Loading '+f.name+'…');
  try{if(ext==='docx')await loadDocx();else await loadPdf();status(f.name+' · Click text to edit');toast('Imported. You can now edit and add sections.')}
  catch(e){console.error(e);status(e.message);toast(e.message);state.type=null;exports()}
@@ -36,8 +36,9 @@ async function loadDocx(){
  state.xml=await file.async('string');
  const host=$('#documentHost');
  await window.docx.renderAsync(state.original,host,null,{className:'docx',inWrapper:true,ignoreWidth:false,ignoreHeight:false,breakPages:true,renderHeaders:true,renderFooters:true,renderFootnotes:true,renderEndnotes:true});
- host.querySelectorAll('.docx p').forEach(p=>{p.contentEditable='true';p.spellcheck=true;p.dataset.editable='1'});
- $('#notice').textContent='DOCX: click existing text to edit. Use Add section or Add entry to expand your CV. New content is appended in a clean, editable section.';
+ host.querySelectorAll('.docx p').forEach(p=>{p.contentEditable='false';p.removeAttribute('data-editable')});
+ buildDocxSections();
+ $('#notice').textContent='DOCX: detected sections are grouped below. Edit the complete content of each section; original paragraph styles, bullets and run formatting are retained as far as the source structure allows.';
 }
 async function loadPdf(){
  if(!window.pdfjsLib)throw Error('PDF reader library did not load.');
@@ -54,7 +55,69 @@ async function loadPdf(){
   }
   state.pdfPages.push({width:vp.width,height:vp.height});
  }
+ buildPdfSections();
 }
+
+const knownHeadings=/^(profile|summary|professional summary|career objective|objective|about me|experience|work experience|employment history|education|academic background|projects|personal projects|technical skills|skills|core skills|certifications?|courses|training|achievements?|awards|languages|interests|references|volunteer experience|internships?)$/i;
+function paragraphText(p){return [...p.getElementsByTagNameNS('http://schemas.openxmlformats.org/wordprocessingml/2006/main','t')].map(t=>t.textContent).join('');}
+function looksLikeHeading(p,text){
+ const style=p.getElementsByTagNameNS('http://schemas.openxmlformats.org/wordprocessingml/2006/main','pStyle')[0]?.getAttributeNS('http://schemas.openxmlformats.org/wordprocessingml/2006/main','val')||'';
+ const outline=p.getElementsByTagNameNS('http://schemas.openxmlformats.org/wordprocessingml/2006/main','outlineLvl').length>0;
+ const bold=p.getElementsByTagNameNS('http://schemas.openxmlformats.org/wordprocessingml/2006/main','b').length>0;
+ const clean=text.trim();
+ return !!clean&&(knownHeadings.test(clean)||outline||/heading|title/i.test(style)||(clean.length<48&&clean===clean.toUpperCase()&&/[A-Z]/.test(clean))||(clean.length<42&&bold&&p.getElementsByTagNameNS('http://schemas.openxmlformats.org/wordprocessingml/2006/main','t').length===1));
+}
+function buildDocxSections(){
+ const doc=new DOMParser().parseFromString(state.xml,'application/xml'),ns='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+ const body=doc.getElementsByTagNameNS(ns,'body')[0],paras=[...(body?.getElementsByTagNameNS(ns,'p')||[])];
+ let current=null;
+ paras.forEach((p,index)=>{
+  const text=paragraphText(p);
+  if(looksLikeHeading(p,text)){current={kind:'docx',heading:text.trim(),headingIndex:index,items:[]};state.docxSections.push(current)}
+  else {if(!current){current={kind:'docx',heading:'General information',headingIndex:null,items:[]};state.docxSections.push(current)}if(text.trim()||current.items.length)current.items.push({index,text})}
+ });
+ renderSectionEditor();
+}
+function buildPdfSections(){
+ const edits=[...document.querySelectorAll('.pdf-edit')];let current=null;
+ edits.forEach(el=>{
+  const value=el.value.trim();if(!value)return;
+  const heading=knownHeadings.test(value)||((value.length<42&&value===value.toUpperCase()&&/[A-Z]/.test(value)));
+  if(heading){current={kind:'pdf',heading:value,items:[]};state.docxSections.push(current)}
+  else {if(!current){current={kind:'pdf',heading:'General information',items:[]};state.docxSections.push(current)}current.items.push(el)}
+ });
+ renderSectionEditor();
+}
+function renderSectionEditor(){
+ const root=$('#sectionEditor');root.innerHTML='';root.classList.remove('hidden');
+ if(!state.docxSections.length){root.innerHTML='<div class="section-empty">No clear section headings were detected. You can still add sections using the toolbar.</div>';return}
+ state.docxSections.forEach((section,si)=>{
+  const card=document.createElement('section');card.className='section-card';
+  const head=document.createElement('div');head.className='section-card-head';
+  const label=document.createElement('strong');label.textContent=section.heading||'Untitled section';
+  const count=document.createElement('small');count.textContent=section.kind==='pdf'?'PDF':'DOCX';
+  head.append(label,count);card.append(head);
+  if(section.kind==='docx'){
+   if(section.headingIndex!==null){
+    const h=document.createElement('input');h.className='section-heading-edit';h.value=section.heading;h.setAttribute('aria-label','Section heading');h.addEventListener('input',()=>{section.heading=h.value;label.textContent=h.value});card.append(h);
+   }
+   const content=document.createElement('textarea');content.className='section-content-edit';content.value=section.items.map(x=>x.text).join('\n');content.placeholder='Add section content, one paragraph per line…';content.setAttribute('aria-label',section.heading+' content');
+   content.addEventListener('input',()=>{section.editedLines=content.value.split(/\r?\n/)});card.append(content);
+  }else{
+   if(section.heading){const h=document.createElement('input');h.className='section-heading-edit';h.value=section.heading;h.addEventListener('input',()=>{section.heading=h.value;label.textContent=h.value});card.append(h)}
+   section.items.forEach((el,i)=>{const line=document.createElement('textarea');line.className='section-content-edit pdf-section-line';line.rows=1;line.value=el.value;line.setAttribute('aria-label','Text line '+(i+1));line.addEventListener('input',()=>{el.value=line.value});card.append(line)});
+  }
+  root.append(card);
+ });
+}
+function setParagraphText(p,value,doc){
+ const ns='http://schemas.openxmlformats.org/wordprocessingml/2006/main',texts=[...p.getElementsByTagNameNS(ns,'t')];
+ if(!texts.length){if(!value)return;const run=doc.createElementNS(ns,'w:r'),t=doc.createElementNS(ns,'w:t');t.textContent=value;t.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve');run.append(t);p.append(run);return}
+ const old=texts.map(t=>t.textContent),total=old.reduce((n,s)=>n+s.length,0);let cursor=0;
+ texts.forEach((t,i)=>{let take;if(i===texts.length-1)take=value.slice(cursor);else{take=value.slice(cursor,cursor+old[i].length);cursor+=old[i].length}t.textContent=take;t.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve')});
+ if(value.length>total){texts[texts.length-1].textContent+=value.slice(total)}
+}
+
 function addBlock(kind){
  if(!state.type)return;
  let title='',body='';
@@ -95,9 +158,12 @@ function appendXmlParagraph(doc,body,text,bold=false){
 }
 $('#downloadDocx').addEventListener('click',async()=>{
  try{
-  const doc=new DOMParser().parseFromString(state.xml,'application/xml'),ns='http://schemas.openxmlformats.org/wordprocessingml/2006/main',paras=[...doc.getElementsByTagNameNS(ns,'p')],edited=[...$('#documentHost').querySelectorAll('[data-editable="1"]')];
-  edited.forEach((p,i)=>{const target=paras[i];if(!target)return;const runs=[...target.getElementsByTagNameNS(ns,'t')],value=p.innerText.replace(/\r?\n/g,' ');if(runs.length){runs[0].textContent=value;runs[0].setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve');runs.slice(1).forEach(r=>r.textContent='')}else if(value){appendXmlParagraph(doc,target,value)}});
-  const body=doc.getElementsByTagNameNS(ns,'body')[0];if(!body)throw Error('Could not locate the Word document body.');
+  const doc=new DOMParser().parseFromString(state.xml,'application/xml'),ns='http://schemas.openxmlformats.org/wordprocessingml/2006/main',body=doc.getElementsByTagNameNS(ns,'body')[0],paras=[...(body?.getElementsByTagNameNS(ns,'p')||[])];
+  state.docxSections.forEach(section=>{if(section.headingIndex!==null){const hp=paras[section.headingIndex];if(hp)setParagraphText(hp,section.heading,doc)}
+   if(section.editedLines){const lines=section.editedLines;section.items.forEach((item,i)=>{const p=paras[item.index];if(p)setParagraphText(p,lines[i]??'',doc)});
+    if(lines.length>section.items.length&&section.items.length){const template=paras[section.items[section.items.length-1].index];for(let i=section.items.length;i<lines.length;i++){const clone=template.cloneNode(true);setParagraphText(clone,lines[i],doc);template.parentNode.insertBefore(clone,template.nextSibling)}}}
+  });
+  if(!body)throw Error('Could not locate the Word document body.');
   const sectPr=[...body.children].find(n=>n.localName==='sectPr');
   state.additions.forEach(item=>{const p=doc.createElementNS(ns,'w:p'),r=doc.createElementNS(ns,'w:r'),rp=doc.createElementNS(ns,'w:rPr'),t=doc.createElementNS(ns,'w:t');if(item.kind==='section')rp.append(doc.createElementNS(ns,'w:b'));if(item.kind==='section')r.append(rp);t.textContent=item.title;t.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve');r.append(t);p.append(r);if(sectPr)body.insertBefore(p,sectPr);else body.append(p);
    if(item.body.trim()){const lines=item.body.split(/\r?\n/);lines.forEach(line=>{const bp=doc.createElementNS(ns,'w:p'),br=doc.createElementNS(ns,'w:r'),bt=doc.createElementNS(ns,'w:t');bt.textContent=line;bt.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve');br.append(bt);bp.append(br);if(sectPr)body.insertBefore(bp,sectPr);else body.append(bp)})}
