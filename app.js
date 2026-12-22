@@ -139,7 +139,46 @@ function buildEditedXml(){
  state.additions.forEach(item=>{const p=doc.createElementNS(ns,'w:p'),r=doc.createElementNS(ns,'w:r'),rp=doc.createElementNS(ns,'w:rPr'),t=doc.createElementNS(ns,'w:t');if(item.kind==='section')rp.append(doc.createElementNS(ns,'w:b'));if(item.kind==='section')r.append(rp);t.textContent=item.title;t.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve');r.append(t);p.append(r);if(sectPr)body.insertBefore(p,sectPr);else body.append(p);(item.body||'').split(/\r?\n/).filter(Boolean).forEach(line=>{const bp=doc.createElementNS(ns,'w:p'),br=doc.createElementNS(ns,'w:r'),bt=doc.createElementNS(ns,'w:t');bt.textContent=line;bt.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve');br.append(bt);bp.append(br);if(sectPr)body.insertBefore(bp,sectPr);else body.append(bp)})});
  return new XMLSerializer().serializeToString(doc);
 }
-async function renderLiveDocxPreview(){try{const zip=await JSZip.loadAsync(state.original),xml=buildEditedXml();zip.file('word/document.xml',xml);const bytes=await zip.generateAsync({type:'arraybuffer'});$('#documentHost').innerHTML='';await window.docx.renderAsync(bytes,$('#documentHost'),null,{className:'docx',inWrapper:true,ignoreWidth:false,ignoreHeight:false,breakPages:true,renderHeaders:true,renderFooters:true,renderFootnotes:true,renderEndnotes:true});renderAdditions();state.pageIndex=0;updatePageLabel()}catch(err){console.warn('Live preview refresh failed',err)}}
+function capturePreviewPosition(){
+ const pane=$('.preview-pane'),outer=$('.document-scroll');
+ const snapshot={paneTop:pane?.scrollTop||0,outerTop:outer?.scrollTop||0,pageIndex:state.pageIndex,relativeTop:0};
+ const pages=previewPages();
+ if(pane&&pages.length){
+  const pr=pane.getBoundingClientRect();
+  let index=pages.findIndex(p=>p.getBoundingClientRect().bottom>pr.top+2);
+  if(index<0)index=Math.max(0,pages.length-1);
+  snapshot.pageIndex=index;
+  snapshot.relativeTop=pages[index].getBoundingClientRect().top-pr.top;
+ }
+ return snapshot;
+}
+function restorePreviewPosition(snapshot){
+ const pane=$('.preview-pane'),outer=$('.document-scroll'),pages=previewPages();
+ if(pane)pane.scrollTop=snapshot.paneTop;
+ if(outer)outer.scrollTop=snapshot.outerTop;
+ if(pane&&pages.length){
+  const page=pages[Math.min(snapshot.pageIndex,pages.length-1)];
+  if(page){
+   const pr=pane.getBoundingClientRect(),actual=page.getBoundingClientRect().top-pr.top;
+   pane.scrollTop+=actual-snapshot.relativeTop;
+  }
+ }
+ state.pageIndex=Math.min(snapshot.pageIndex,Math.max(0,pages.length-1));
+ updatePageLabel();
+}
+async function renderLiveDocxPreview(){
+ const scrollSnapshot=capturePreviewPosition();
+ try{
+  const zip=await JSZip.loadAsync(state.original),xml=buildEditedXml();
+  zip.file('word/document.xml',xml);
+  const bytes=await zip.generateAsync({type:'arraybuffer'});
+  const host=$('#documentHost');
+  host.innerHTML='';
+  await window.docx.renderAsync(bytes,host,null,{className:'docx',inWrapper:true,ignoreWidth:false,ignoreHeight:false,breakPages:true,renderHeaders:true,renderFooters:true,renderFootnotes:true,renderEndnotes:true});
+  renderAdditions();
+  requestAnimationFrame(()=>requestAnimationFrame(()=>restorePreviewPosition(scrollSnapshot)));
+ }catch(err){console.warn('Live preview refresh failed',err)}
+}
 function addBlock(kind){
  if(!state.type)return;
  let title='',body='';
