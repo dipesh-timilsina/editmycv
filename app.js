@@ -161,7 +161,7 @@ $('#downloadDocx').addEventListener('click',async()=>{
   const doc=new DOMParser().parseFromString(state.xml,'application/xml'),ns='http://schemas.openxmlformats.org/wordprocessingml/2006/main',body=doc.getElementsByTagNameNS(ns,'body')[0],paras=[...(body?.getElementsByTagNameNS(ns,'p')||[])];
   state.docxSections.forEach(section=>{if(section.headingIndex!==null){const hp=paras[section.headingIndex];if(hp)setParagraphText(hp,section.heading,doc)}
    if(section.editedLines){const lines=section.editedLines;section.items.forEach((item,i)=>{const p=paras[item.index];if(p)setParagraphText(p,lines[i]??'',doc)});
-    if(lines.length>section.items.length&&section.items.length){const template=paras[section.items[section.items.length-1].index];for(let i=section.items.length;i<lines.length;i++){const clone=template.cloneNode(true);setParagraphText(clone,lines[i],doc);template.parentNode.insertBefore(clone,template.nextSibling)}}}
+    if(lines.length>section.items.length&&section.items.length){const template=paras[section.items[section.items.length-1].index];let anchor=template;for(let i=section.items.length;i<lines.length;i++){const clone=template.cloneNode(true);setParagraphText(clone,lines[i],doc);anchor.parentNode.insertBefore(clone,anchor.nextSibling);anchor=clone}}}
   });
   if(!body)throw Error('Could not locate the Word document body.');
   const sectPr=[...body.children].find(n=>n.localName==='sectPr');
