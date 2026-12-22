@@ -1,9 +1,85 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="EditMyCV — edit your existing CV while keeping its design."><title>EditMyCV — Your CV. Your way.</title><link rel="stylesheet" href="styles.css">
-<script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script><script defer src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script><script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/docx-preview@0.3.3/dist/docx-preview.min.js"></script><script defer src="app.js"></script></head><body>
-<header class="topbar"><a class="brand" href="#"><span class="brand-mark">e</span> editmycv</a><nav><a href="#how">How it works</a><a href="#features">Features</a></nav><button class="btn btn-small btn-outline" id="topStart">Open editor ↗</button></header>
-<main><section class="hero"><div><div class="eyebrow">✦ YOUR NEXT CHAPTER STARTS HERE</div><h1>Your experience.<br><span>Presented better.</span></h1><p class="hero-text">Upload the CV you already have. Edit text while keeping its original look, then export your updated document.</p><div class="hero-actions"><button class="btn btn-primary" id="heroUpload">Upload an existing CV ↑</button><button class="btn btn-light" id="heroCreate">Create from scratch →</button></div><div class="trust"><span>✓ DOCX and PDF support</span><span>✓ Files stay in your browser</span><span>✓ No account needed</span></div></div><div class="hero-art"><div class="resume-card"><div class="mock-name">Alex Morgan</div><div class="mock-role">PRODUCT DESIGNER</div><hr><b>PROFILE</b><p>Thoughtful product designer with a passion for useful experiences.</p><b>EXPERIENCE</b><p>Senior Product Designer · Studio North</p><p>Product Designer · Brightside</p><b>EDUCATION</b><p>Bachelor of Design</p></div></div></section>
-<section class="steps" id="how"><div class="section-kicker">A BETTER WAY TO UPDATE</div><h2>From old CV to <em>new opportunity.</em></h2><div class="step-grid"><article><span>01</span><h3>Bring your CV</h3><p>Upload a Word document or PDF.</p></article><article><span>02</span><h3>Edit in place</h3><p>Change text directly in the document preview.</p></article><article><span>03</span><h3>Export</h3><p>Download an updated DOCX or PDF.</p></article></div></section>
-<section class="feature-band" id="features"><div><div class="section-kicker">SIMPLE BY DESIGN</div><h2>Your CV, without<br>the <em>busywork.</em></h2></div><div class="feature-list"><p><b>DOCX</b> — retain paragraph styles, bullets, tables and document structure when editing.</p><p><b>PDF</b> — keep original pages as the visual base and edit selectable text with positioned overlays.</p><p><b>Private</b> — files are processed locally in your browser.</p></div></section><section class="cta"><h2>Make your next CV<br><em>a little easier.</em></h2><button class="btn btn-primary" id="bottomStart">Start editing →</button></section></main>
-<footer><a class="brand" href="#"><span class="brand-mark">e</span> editmycv</a><span>Your CV. Your way.</span><span>© <span id="year"></span> EditMyCV</span></footer>
-<div class="modal-backdrop hidden" id="editorModal" role="dialog" aria-modal="true"><div class="editor-shell"><div class="editor-head"><div><div class="section-kicker">YOUR WORKSPACE</div><h2>Edit your original CV</h2></div><button class="icon-btn" id="closeEditor">×</button></div><div class="editor-toolbar"><label class="btn btn-primary btn-small" for="cvFile">Import CV</label><input type="file" id="cvFile" accept=".docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden><button class="btn btn-outline btn-small" id="downloadDocx" disabled>Export DOCX</button><button class="btn btn-outline btn-small" id="downloadPdf" disabled>Export PDF</button><button class="btn btn-light btn-small" id="addSection" disabled>＋ Add section</button><button class="btn btn-light btn-small" id="addEntry" disabled>＋ Add entry</button><label class="paste-label" for="pasteMode">Paste mode</label><select id="pasteMode" class="paste-select"><option value="match">Match original (default)</option><option value="keep">Keep text structure</option><option value="plain">Plain text</option></select><span id="fileStatus">Choose a DOCX or PDF file to begin.</span></div><div class="editor-notice" id="notice">Click Import CV to begin. Click text in the document preview to edit it.</div><div class="document-scroll"><div class="mobile-tabs"><button type="button" class="active" id="showEditor">Editor</button><button type="button" id="showPreview">CV preview</button></div><div class="workspace-grid"><aside class="editor-pane"><div class="pane-heading"><strong>Section editor</strong><span>Edits sync to preview</span></div><div id="sectionEditor" class="section-editor hidden"></div></aside><section class="preview-pane"><div class="pane-heading"><strong>Live CV preview</strong><div class="preview-controls"><button type="button" id="pagePrev" aria-label="Previous page">‹</button><span id="pageLabel">Page 1</span><button type="button" id="pageNext" aria-label="Next page">›</button><button type="button" id="zoomOut" aria-label="Zoom out">−</button><span id="zoomLabel">100%</span><button type="button" id="zoomIn" aria-label="Zoom in">＋</button></div></div><div id="previewScale"><div id="documentHost"><div class="welcome"><div class="welcome-icon">▤</div><h3>Your original CV will appear here</h3><p>Import a DOCX or text-based PDF. Then click text to edit.</p><button class="btn btn-primary" id="welcomeUpload">Choose a CV</button></div></div></div></div></section></div></div></div></div><div class="toast" id="toast" role="status"></div></body></html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f7f8fc">
+  <meta name="description" content="Build a polished CV with professional templates and a live preview.">
+  <title>EditMyCV — Build a better CV</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="EditMyCV home"><span class="brand-mark">e</span><span>EditMy<span class="brand-accent">CV</span></span></a>
+    <div class="topbar-center"><span class="save-dot"></span><span id="saveStatus">All changes saved locally</span></div>
+    <div class="top-actions">
+      <button class="btn btn-quiet" id="startOverBtn">Start over</button>
+      <button class="btn btn-outline" id="downloadDocxBtn">Download DOCX</button>
+      <button class="btn btn-primary" id="downloadPdfBtn"><span>↓</span> Export PDF</button>
+    </div>
+  </header>
+
+  <main class="app-shell">
+    <aside class="editor-panel">
+      <div class="panel-heading">
+        <div><p class="eyebrow">YOUR DOCUMENT</p><h1>Build your CV</h1></div>
+        <span class="step-count">01 / 03</span>
+      </div>
+      <div class="template-block">
+        <div class="section-title-row"><h2>Choose a template</h2><button class="text-button" id="showTemplatesBtn">View all</button></div>
+        <div class="template-grid" id="templateGrid">
+          <button class="template-option active" data-template="ats"><span class="mini-page mini-ats"><i></i><i></i><b></b><i></i><i></i><i></i></span><span>ATS Classic</span></button>
+          <button class="template-option" data-template="modern"><span class="mini-page mini-modern"><i></i><b></b><i></i><i></i><i></i></span><span>Modern</span></button>
+          <button class="template-option" data-template="minimal"><span class="mini-page mini-minimal"><i></i><i></i><b></b><i></i><i></i></span><span>Minimal</span></button>
+          <button class="template-option" data-template="corporate"><span class="mini-page mini-corporate"><b></b><i></i><i></i><i></i><i></i></span><span>Corporate</span></button>
+          <button class="template-option" data-template="creative"><span class="mini-page mini-creative"><b></b><i></i><i></i><i></i><i></i></span><span>Creative</span></button>
+          <button class="template-option" data-template="dipesh"><span class="mini-page mini-dipesh"><i></i><i></i><b></b><i></i><i></i></span><span>My CV style</span></button>
+        </div>
+      </div>
+
+      <div class="editor-toolbar">
+        <div class="section-title-row"><h2>Customize design</h2><span class="tiny-label">LIVE</span></div>
+        <div class="control-grid">
+          <label class="control-field wide">Font family
+            <select id="fontFamily"><option value="Arial">Arial</option><option value="Calibri">Calibri</option><option value="Inter">Inter</option><option value="Georgia">Georgia</option><option value="Times New Roman">Times New Roman</option><option value="Verdana">Verdana</option><option value="Manrope">Manrope</option></select>
+          </label>
+          <label class="control-field">Body size <select id="bodySize"><option>9</option><option>9.5</option><option selected>10</option><option>10.5</option><option>11</option><option>11.5</option><option>12</option></select></label>
+          <label class="control-field">Name size <select id="nameSize"><option>20</option><option>22</option><option selected>26</option><option>28</option><option>30</option><option>32</option></select></label>
+          <label class="control-field color-field">Accent color <input id="accentColor" type="color" value="#3157d5"></label>
+          <label class="control-field color-field">Text color <input id="textColor" type="color" value="#252a35"></label>
+          <label class="control-field">Line spacing <select id="lineSpacing"><option value="1.2">Compact</option><option value="1.35" selected>Normal</option><option value="1.5">Relaxed</option></select></label>
+          <label class="control-field">Alignment <select id="textAlign"><option value="left">Left</option><option value="justify">Justified</option></select></label>
+        </div>
+      </div>
+
+      <div class="content-editor">
+        <div class="section-title-row"><div><p class="eyebrow">YOUR CONTENT</p><h2>Edit sections</h2></div><button class="btn btn-small btn-outline" id="addSectionBtn">＋ Add section</button></div>
+        <div id="sectionEditors" class="section-editors"></div>
+        <div class="editor-bottom"><button class="btn btn-outline btn-block" id="addSectionBottom">＋ Add another section</button><p>Changes appear in your CV preview instantly.</p></div>
+      </div>
+    </aside>
+
+    <section class="preview-panel">
+      <div class="preview-header">
+        <div><p class="eyebrow">LIVE DOCUMENT</p><h2>Your CV preview</h2></div>
+        <div class="preview-tools"><span id="pageCount">1 page</span><button id="zoomOut" aria-label="Zoom out">−</button><span id="zoomValue">85%</span><button id="zoomIn" aria-label="Zoom in">＋</button><button id="fitPage" class="fit-button">Fit</button></div>
+      </div>
+      <div class="preview-workspace" id="previewWorkspace">
+        <div class="paper-zoom" id="paperZoom"><article class="cv-paper template-ats" id="cvPaper" aria-label="Live CV preview"></article></div>
+      </div>
+      <div class="preview-footer"><span><span class="live-indicator"></span> Live preview</span><span>Designed for A4 · Export-ready layout</span></div>
+    </section>
+  </main>
+
+  <dialog id="templateDialog" class="template-dialog">
+    <div class="dialog-head"><div><p class="eyebrow">DESIGN LIBRARY</p><h2>Choose your CV style</h2></div><button class="icon-button" id="closeTemplates" aria-label="Close">×</button></div>
+    <div class="dialog-templates" id="dialogTemplates"></div>
+  </dialog>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
