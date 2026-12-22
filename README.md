@@ -1,32 +1,24 @@
 # EditMyCV
 
-A browser-based CV editor built with plain HTML, CSS and JavaScript. Designed for GitHub + Vercel static hosting.
+Browser-only CV editor hosted on GitHub and Vercel.
 
 ## Features
-- Import text-based PDF and DOCX files in the browser.
-- Detect common CV section headings and turn content into editable sections.
-- Edit section headings and content, reorder sections, and add/remove sections.
-- Live preview with Classic and Modern styles.
-- Generate a ChatGPT prompt and import the response manually.
-- Save multiple CVs in IndexedDB on the current browser/device.
-- Export a clean A4 PDF.
-- No account, backend, API key or CV upload server.
+- Import DOCX and render the Word document using docx-preview.
+- Edit text directly in rendered paragraphs and export an updated DOCX.
+- Import selectable-text PDFs, keep the original page artwork, and edit text fragments with positioned overlays.
+- Export edited PDFs.
+- No EditMyCV backend or API key.
 
-## Deploy to Vercel
-1. Import this GitHub repository into Vercel.
-2. Framework preset: **Other**.
-3. Build command: leave empty.
-4. Output directory: `.`.
-5. Deploy.
+## Deploy
+Import this repository into Vercel, select Other, leave the build command empty and set output directory to the repository root.
 
-Every push to the connected GitHub branch triggers a new deployment.
-
-## Important limitations
-- PDF import extracts selectable text. Scanned/image-only PDFs are not OCR-processed in this initial version.
-- DOCX import extracts text; it does not preserve the original Word layout.
-- The editor reconstructs a clean editable document from detected sections. Exact pixel-level preservation of the uploaded PDF/DOCX layout is not guaranteed.
-- Local drafts are stored in IndexedDB and do not sync between browsers or devices. Users should download their PDFs and keep their original files.
-- PDF.js, Mammoth.js and jsPDF are loaded from public CDNs, so the first app load requires internet access.
+## Fidelity and limitations
+- DOCX export edits text in the original Word XML, preserving document-level structure, paragraph properties, numbering and most existing styles. If a paragraph contains several differently formatted text runs, edited text is placed in the first run's formatting. Review complex paragraphs, headers, footers and embedded objects in Word.
+- PDF export covers changed text with a white rectangle and draws replacement text over the original page. This is best for plain backgrounds; complex backgrounds, unusual fonts, and long replacements may need manual review.
+- Scanned PDFs are not OCR processed.
+- PDF.js may split a visual line into multiple editable fragments.
+- DOCX-to-PDF export is not included. Export DOCX and use Word or LibreOffice to save as PDF.
+- CDN libraries require internet access.
 
 ## Privacy
-The app does not send uploaded CV files or edited content to an EditMyCV backend. The browser downloads third-party libraries from CDNs. The ChatGPT workflow only copies a prompt when the user explicitly clicks the button and opens ChatGPT separately.
+Files are processed in the browser and are not sent to an EditMyCV server.
