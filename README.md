@@ -1,4 +1,4 @@
-# EditMyCV
+# CreateMyCV
 
 Browser-based CV builder with professional templates, separate section editing, whole-document editing, drag-and-drop section ordering, live A4 preview, and PDF/DOCX export.
 
@@ -19,7 +19,7 @@ Import this repository into Vercel. Choose the Other framework preset, leave the
 
 ## Notes
 - The starter document is a fictional sample CV. Existing saved drafts are retained where possible; the previous prefilled Dipesh sample is migrated to the fictional sample.
-- CV content and photo data are stored locally in the browser and are not sent to an EditMyCV server.
+- CV content and photo data are stored locally in the browser and are not sent to an CreateMyCV server.
 - PDF export uses the browser print engine. Enable background graphics in the print dialog if you want template backgrounds.
 - DOCX export creates a clean editable document from CV content and core typography settings. The passport photo and exact visual template styling are currently preview/PDF features and are not embedded in DOCX.
 - DOCX export requires the docx library CDN, so an internet connection is needed.
