@@ -36,7 +36,8 @@
           <button class="template-option" data-template="minimal"><span class="mini-page mini-minimal"><i></i><i></i><b></b><i></i><i></i></span><span>Minimal</span></button>
           <button class="template-option" data-template="corporate"><span class="mini-page mini-corporate"><b></b><i></i><i></i><i></i><i></i></span><span>Corporate</span></button>
           <button class="template-option" data-template="creative"><span class="mini-page mini-creative"><b></b><i></i><i></i><i></i><i></i></span><span>Creative</span></button>
-          <button class="template-option" data-template="dipesh"><span class="mini-page mini-dipesh"><i></i><i></i><b></b><i></i><i></i></span><span>My CV style</span></button>
+          <button class="template-option" data-template="dipesh"><span class="mini-page mini-dipesh"><i></i><i></i><b></b><i></i><i></i></span><span>Classic CV</span></button>
+          <button class="template-option" data-template="passport"><span class="mini-page mini-passport"><b></b><i></i><i></i><i></i><i></i></span><span>Photo CV</span></button>
         </div>
       </div>
 
@@ -56,7 +57,9 @@
       </div>
 
       <div class="content-editor">
-        <div class="section-title-row"><div><p class="eyebrow">YOUR CONTENT</p><h2>Edit sections</h2></div><button class="btn btn-small btn-outline" id="addSectionBtn">＋ Add section</button></div>
+        <div class="section-title-row"><div><p class="eyebrow">YOUR CONTENT</p><h2>Edit sections</h2></div><div class="editor-mode-actions"><button class="btn btn-small btn-outline" id="wholeCvToggle">Edit whole CV</button><button class="btn btn-small btn-outline" id="addSectionBtn">＋ Add section</button></div></div>
+        <div id="wholeCvEditor" class="whole-cv-editor" hidden><p>Edit the complete CV in one place. Use <code>## Section name</code> on a separate line to start each section.</p><textarea id="wholeCvText" spellcheck="true"></textarea><button class="btn btn-small btn-primary" id="applyWholeCv">Apply to CV</button></div>
+        <div class="photo-upload-row" id="photoUploadRow" hidden><label class="photo-upload-label">Passport photo <input id="photoInput" type="file" accept="image/*"></label><button id="removePhoto" class="text-button" type="button">Remove photo</button><span>Portrait photo is cropped to passport proportions.</span></div>
         <div id="sectionEditors" class="section-editors"></div>
         <div class="editor-bottom"><button class="btn btn-outline btn-block" id="addSectionBottom">＋ Add another section</button><p>Changes appear in your CV preview instantly.</p></div>
       </div>
