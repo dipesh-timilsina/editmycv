@@ -95,3 +95,12 @@ button,select,input{font:inherit}
 @media(max-width:1000px){.workspace{grid-template-columns:190px minmax(0,1fr)}.left-panel{padding:18px 10px}.document-area{padding:16px 12px}.word-toolbar{top:72px}}
 @media(max-width:700px){.topbar{padding:0 10px;height:58px}.top-actions{gap:5px}.top-actions .btn{padding:8px;font-size:10px}#saveStatus{display:none}.workspace{display:flex;flex-direction:column}.left-panel{border-right:0;border-bottom:1px solid var(--line);padding:14px}.template-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:12px}.template-option{min-height:84px;font-size:9px;padding:6px 2px}.template-option.active{padding:5px 1px}.mini-page{width:37px;height:49px;padding:6px 4px}.mini-page b{margin-bottom:0}.side-tip{display:none}.document-area{padding:14px 8px 35px}.document-top{padding:0 5px}.word-toolbar{position:static;margin-bottom:10px}.paper-wrap{padding:5px 0 20px}.cv-paper{margin:0;width:794px}.editor-hint{padding:0 8px}}
 @media print{ @page{size:A4;margin:0}body{background:#fff}.topbar,.left-panel,.document-top,.word-toolbar,.editor-hint,.section-controls{display:none!important}.workspace{display:block;min-height:0}.document-area{padding:0}.paper-wrap{max-width:none;overflow:visible;padding:0}.cv-paper{width:210mm;min-height:297mm;margin:0;padding:16mm 17mm;box-shadow:none;break-after:page}.template-modern .cv-header,.template-corporate .cv-header,.template-corporate .cv-section h3,.template-creative .cv-section h3{-webkit-print-color-adjust:exact;print-color-adjust:exact}.cv-paper [contenteditable=true]:focus{background:none;box-shadow:none}}
+
+.cv-header-item{position:relative;display:block}
+.element-drag{position:absolute;left:-24px;top:2px;opacity:0;color:#8792a5;cursor:grab;user-select:none;font-size:16px;line-height:1;z-index:3}
+.cv-header-item:hover .element-drag,.cv-header-item:focus-within .element-drag{opacity:1}
+.element-drag:active{cursor:grabbing}
+.cv-header-item.is-dragging{opacity:.45}
+.section-controls button{min-width:25px;padding:4px 6px;color:#43516a}
+.section-controls button[data-delete]{color:#b0444c}
+@media print{.element-drag{display:none!important}}
