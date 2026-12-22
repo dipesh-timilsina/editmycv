@@ -1,51 +1,65 @@
 (() => {
 'use strict';
-const $ = s => document.querySelector(s);
-const state = {name:'',contact:'',sections:[],layout:'classic',id:null};
-const DB='editmycv-db', STORE='cvs';
-let db, toastTimer;
-if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-function toast(msg){const el=$('#toast');el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2600)}
-function uid(){return crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random()}
-function initDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB,1);req.onupgradeneeded=()=>req.result.createObjectStore(STORE,{keyPath:'id'});req.onsuccess=()=>{db=req.result;resolve(db)};req.onerror=()=>reject(req.error)})}
-function dbPut(item){return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put(item);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}
-function dbAll(){return new Promise((resolve,reject)=>{const req=db.transaction(STORE).objectStore(STORE).getAll();req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
-function dbDelete(id){return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}
-function openEditor(){ $('#editorModal').classList.remove('hidden');document.body.style.overflow='hidden';render(); }
-function closeEditor(){ $('#editorModal').classList.add('hidden');document.body.style.overflow=''; }
-['#topStart','#heroCreate','#bottomStart'].forEach(s=>$(s).addEventListener('click',openEditor));
-$('#heroUpload').addEventListener('click',()=>{openEditor();setTimeout(()=>$('#cvFile').click(),100)});
-$('#closeEditor').addEventListener('click',closeEditor);
-$('#editorModal').addEventListener('click',e=>{if(e.target===$('#editorModal'))closeEditor()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeEditor()});
-document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('active',x.id==='panel-'+b.dataset.tab));if(b.dataset.tab==='saved')renderSaved()}));
-function addSection(title='New section',content=''){state.sections.push({id:uid(),title,content});render();const card=document.querySelector('[data-section="'+state.sections.at(-1).id+'"] textarea');if(card)card.focus()}
-$('#addSection').addEventListener('click',()=>addSection());
-function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function render(){const host=$('#sectionsEditor');host.innerHTML='';if(!state.sections.length){host.innerHTML='<div class="empty-state"><div>✎</div><b>Your CV starts here</b><p>Upload a CV or create your first section.</p></div>'}state.sections.forEach(sec=>{const card=document.createElement('div');card.className='section-card';card.dataset.section=sec.id;card.innerHTML='<div class="section-card-head"><span aria-hidden="true">⠿</span><input aria-label="Section heading" value="'+esc(sec.title)+'"><button title="Move up" data-act="up">↑</button><button title="Move down" data-act="down">↓</button><button title="Remove section" data-act="remove">×</button></div><textarea aria-label="Section content" placeholder="Add details for this section…">'+esc(sec.content)+'</textarea>';const [title,up,down,remove]=card.querySelectorAll('input,button');title.addEventListener('input',()=>{sec.title=title.value;preview()});card.querySelector('textarea').addEventListener('input',e=>{sec.content=e.target.value;preview()});up.addEventListener('click',()=>move(sec.id,-1));down.addEventListener('click',()=>move(sec.id,1));remove.addEventListener('click',()=>{state.sections=state.sections.filter(x=>x.id!==sec.id);render()});host.append(card)});preview()}
-function move(id,dir){const i=state.sections.findIndex(s=>s.id===id),j=i+dir;if(j<0||j>=state.sections.length)return;[state.sections[i],state.sections[j]]=[state.sections[j],state.sections[i]];render()}
-function preview(){const paper=$('#cvPreview');paper.className='paper '+state.layout;let html='';if(state.name||state.contact)html+='<h1 class="cv-name">'+esc(state.name||'Your Name')+'</h1><div class="cv-contact">'+esc(state.contact)+'</div>';state.sections.forEach(s=>{if(s.title.trim()||s.content.trim())html+='<section class="cv-section"><h3>'+esc(s.title)+'</h3><p>'+esc(s.content)+'</p></section>'});paper.innerHTML=html||'<div class="preview-placeholder"><div>▤</div><b>Your CV preview will appear here</b><p>Add your details or import a CV to get started.</p></div>'; }
-$('#layoutSelect').addEventListener('change',e=>{state.layout=e.target.value;preview()});
-function setStatus(t){$('#saveStatus').textContent=t}
-async function save(){if(!db){toast('Local storage is not available in this browser.');return}if(!state.id)state.id=uid();const item={...state,updated:Date.now(),name:state.name||'Untitled CV'};try{await dbPut(item);setStatus('Saved locally');toast('CV saved on this device')}catch(e){toast('Could not save this CV')}}
-$('#saveCv').addEventListener('click',save);
-let saveDebounce;function scheduleSave(){setStatus('Unsaved changes');clearTimeout(saveDebounce);saveDebounce=setTimeout(()=>{if(state.id)save()},1200)}
-// Name/contact are inferred from imported content; these controls are added when a CV is created/imported.
-function normalizeHeading(line){const s=line.toLowerCase().replace(/[^a-z0-9 ]/g,'').trim();const map=[['summary','Professional Summary'],['profile','Profile'],['objective','Career Objective'],['education','Education'],['academic background','Education'],['qualification','Education'],['experience','Work Experience'],['employment history','Work Experience'],['professional experience','Work Experience'],['internship','Internships'],['projects','Projects'],['technical skills','Technical Skills'],['skills','Skills'],['certifications','Certifications'],['certificates','Certifications'],['languages','Languages'],['references','References'],['awards','Awards'],['achievements','Achievements'],['activities','Activities']];for(const [k,v] of map)if(s===k||s===k+'s')return v;return null}
-function extractSections(text){const lines=text.replace(/\r/g,'').split('\n').map(x=>x.trim()).filter(Boolean);const result=[];let current={title:'Profile',content:[]};let found=0;for(const line of lines){const h=normalizeHeading(line);if(h){if(current.content.length)result.push(current);current={title:h,content:[]};found++}else current.content.push(line)}if(current.content.length)result.push(current);if(found===0){const chunks=text.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean);return chunks.map((c,i)=>({title:i===0?'Profile':'Section '+(i+1),content:c.split('\n').join('\n')}))}return result.map(x=>({title:x.title,content:x.content.join('\n')}))}
-function inferIdentity(text){const lines=text.split('\n').map(x=>x.trim()).filter(Boolean);const likely=lines.find(x=>x.length>3&&x.length<55&&!normalizeHeading(x)&&!/@|https?:|www\.|\+?\d[\d ()-]{6,}/i.test(x));state.name=likely||'';const contact=lines.filter(x=>/@|https?:|www\.|\+?\d[\d ()-]{6,}/i.test(x)).slice(0,4);state.contact=contact.join(' · ')}
-async function readFile(file){const ext=file.name.split('.').pop().toLowerCase();$('#fileStatus').textContent='Reading '+file.name+'…';let text='';try{if(ext==='pdf'){if(!window.pdfjsLib)throw Error('PDF reader library did not load. Check your internet connection and try again.');const data=new Uint8Array(await file.arrayBuffer());const pdf=await pdfjsLib.getDocument({data}).promise;for(let p=1;p<=pdf.numPages;p++){const page=await pdf.getPage(p);const content=await page.getTextContent();let lastY=null,line='';for(const item of content.items){if(!item.str)continue;const y=Math.round(item.transform[5]);if(lastY!==null&&Math.abs(y-lastY)>3){text+=line+'\n';line=''}line+=item.str+' ';lastY=y}text+=line+'\n'}}else if(ext==='docx'){if(!window.mammoth)throw Error('Word reader library did not load. Check your internet connection and try again.');const result=await mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});text=result.value}else throw Error('Please upload a PDF or DOCX file.');if(!text.trim())throw Error('No selectable text was found. This may be a scanned PDF. OCR support can be added in a later update.');inferIdentity(text);state.sections=extractSections(text).map(x=>({...x,id:uid()}));state.id=null;render();$('#fileStatus').textContent='Imported '+file.name+' — review the detected sections.';setStatus('Imported · not saved yet');toast('CV imported. Check the detected sections.')}catch(err){$('#fileStatus').textContent=err.message;toast(err.message)}}
-$('#chooseFile').addEventListener('click',()=>$('#cvFile').click());
-$('#cvFile').addEventListener('change',e=>{const f=e.target.files[0];if(f)readFile(f);e.target.value=''});
-const drop=$('#dropZone');['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('drag')}));['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('drag')}));drop.addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f)readFile(f)});
-function promptText(){return 'Act as a professional CV editor. Improve the CV content below for clarity, relevance and professional tone. Do not invent qualifications, employers, dates, metrics or achievements. Preserve all factual details. Return the result using clear section headings and editable plain text. If a job description is provided, tailor the wording honestly to it.\n\nCURRENT CV\nName: '+state.name+'\nContact: '+state.contact+'\n'+state.sections.map(s=>'\n## '+s.title+'\n'+s.content).join('\n')+'\n\nReturn only the improved CV content.'}
-$('#copyPrompt').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(promptText());toast('Prompt copied. Paste it into ChatGPT.')}catch(e){toast('Clipboard unavailable. Select and copy manually.')}});
-function importAI(text){const parsed=extractSections(text);if(!parsed.length){toast('No readable sections found.');return}state.sections=parsed.map(x=>({...x,id:uid()}));inferIdentity(text);render();setStatus('Imported AI response · unsaved');toast('Response imported. Review every detail.');document.querySelector('[data-tab="edit"]').click()}
-$('#importResponse').addEventListener('click',()=>{const text=$('#aiResponse').value.trim();if(!text){toast('Paste the ChatGPT response first.');return}importAI(text)});
-function plainText(){return [state.name,state.contact,...state.sections.flatMap(s=>[s.title.toUpperCase(),s.content])].filter(Boolean).join('\n\n')}
-$('#exportPdf').addEventListener('click',()=>{if(!state.sections.length&&!state.name){toast('Add or import some CV content first.');return}if(!window.jspdf){toast('PDF library unavailable. Check your internet connection.');return}const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});const left=18,right=18,width=174;let y=20;const add=(txt,size=10,bold=false,color=[40,50,44])=>{doc.setFont('helvetica',bold?'bold':'normal');doc.setFontSize(size);doc.setTextColor(...color);const lines=doc.splitTextToSize(String(txt||''),width);const lineH=size*.48+1.5;if(y+lines.length*lineH>280){doc.addPage();y=18}doc.text(lines,left,y);y+=lines.length*lineH+1};if(state.name)add(state.name,21,true,[25,55,42]);if(state.contact)add(state.contact,8,false,[90,100,94]);state.sections.forEach(s=>{y+=4;if(y>275){doc.addPage();y=18}add(s.title.toUpperCase(),10,true,[35,107,83]);add(s.content,9,false,[45,52,47])});doc.save((state.name||'my-cv').toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.pdf');toast('Your PDF is ready to download.')});
-async function renderSaved(){const list=$('#savedList');list.innerHTML='';const items=(await dbAll()).sort((a,b)=>b.updated-a.updated);if(!items.length){list.innerHTML='<div class="empty-state"><b>No saved CVs yet</b><p>Save a CV from the editor and it will appear here.</p></div>';return}items.forEach(item=>{const row=document.createElement('div');row.className='saved-item';const info=document.createElement('div');const name=document.createElement('b');name.textContent=item.name||'Untitled CV';const small=document.createElement('small');small.textContent='Updated '+new Date(item.updated).toLocaleString();info.append(name,small);const actions=document.createElement('div');const open=document.createElement('button');open.textContent='Open';open.onclick=()=>{Object.assign(state,item);render();document.querySelector('[data-tab="edit"]').click()};const del=document.createElement('button');del.textContent='Delete';del.onclick=async()=>{if(confirm('Delete this saved CV from this browser?')){await dbDelete(item.id);renderSaved()}};actions.append(open,del);row.append(info,actions);list.append(row)})}
-$('#newCv').addEventListener('click',()=>{state.name='';state.contact='';state.sections=[];state.id=null;render();document.querySelector('[data-tab="edit"]').click()});
+const $=s=>document.querySelector(s), state={type:null,original:null,zip:null,xml:null,fileName:'my-cv',pdfPages:[]};
+let timer;
+function toast(s){const e=$('#toast');e.textContent=s;e.classList.add('show');clearTimeout(timer);timer=setTimeout(()=>e.classList.remove('show'),2800)}
+function status(s){$('#fileStatus').textContent=s}
+function download(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1500)}
+function open(){ $('#editorModal').classList.remove('hidden');document.body.style.overflow='hidden'}
+function close(){ $('#editorModal').classList.add('hidden');document.body.style.overflow=''}
+['#topStart','#heroCreate','#bottomStart'].forEach(s=>$(s).addEventListener('click',open));
+$('#heroUpload').addEventListener('click',()=>{open();setTimeout(()=>$('#cvFile').click(),100)});
+$('#welcomeUpload').addEventListener('click',()=>$('#cvFile').click());
+$('#closeEditor').addEventListener('click',close);
+$('#editorModal').addEventListener('click',e=>{if(e.target===$('#editorModal'))close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+function exports(){ $('#downloadDocx').disabled=state.type!=='docx';$('#downloadPdf').disabled!==false;$('#downloadPdf').disabled=state.type!=='pdf'}
+$('#cvFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;await load(f)});
+async function load(f){
+ const ext=f.name.split('.').pop().toLowerCase();state.type=ext;state.fileName=f.name.replace(/\.(docx|pdf)$/i,'')||'my-cv';state.original=await f.arrayBuffer();state.pdfPages=[];$('#documentHost').innerHTML='';exports();status('Loading '+f.name+'…');
+ try{if(ext==='docx')await loadDocx();else if(ext==='pdf')await loadPdf();else throw Error('Choose a DOCX or PDF file.');status(f.name+' · Click text to edit');toast('Imported. You can now edit text in the preview.')}
+ catch(e){console.error(e);status(e.message);toast(e.message);state.type=null;exports()}
+}
+async function loadDocx(){
+ if(!window.JSZip||!window.docx?.renderAsync)throw Error('DOCX libraries did not load. Check your connection.');
+ state.zip=await JSZip.loadAsync(state.original);const file=state.zip.file('word/document.xml');if(!file)throw Error('Could not find Word document content.');
+ state.xml=await file.async('string');const host=$('#documentHost');
+ await docx.renderAsync(state.original,host,null,{className:'docx',inWrapper:true,ignoreWidth:false,ignoreHeight:false,breakPages:true,renderHeaders:true,renderFooters:true,renderFootnotes:true,renderEndnotes:true});
+ host.querySelectorAll('.docx p').forEach(p=>{p.contentEditable='true';p.spellcheck=true;p.dataset.editable='1'});
+ $('#notice').textContent='DOCX: click a paragraph to edit. The original document structure, tables, bullets and paragraph styles are retained. Editing a paragraph with mixed inline formatting may simplify its run formatting on export.';
+}
+async function loadPdf(){
+ if(!window.pdfjsLib)throw Error('PDF reader library did not load.');
+ const pdf=await pdfjsLib.getDocument({data:new Uint8Array(state.original.slice(0))}).promise,host=$('#documentHost');
+ $('#notice').textContent='PDF: click a text fragment to edit it. Original page artwork is retained underneath. Best results with text-based PDFs and plain backgrounds.';
+ for(let n=1;n<=pdf.numPages;n++){
+  const page=await pdf.getPage(n),scale=1.3,vp=page.getViewport({scale}),wrap=document.createElement('div');wrap.className='pdf-page';wrap.style.width=vp.width+'px';wrap.style.height=vp.height+'px';
+  const canvas=document.createElement('canvas');canvas.width=Math.ceil(vp.width);canvas.height=Math.ceil(vp.height);canvas.style.width=vp.width+'px';canvas.style.height=vp.height+'px';wrap.append(canvas);host.append(wrap);await page.render({canvasContext:canvas.getContext('2d'),viewport:vp}).promise;
+  const layer=document.createElement('div');layer.className='pdf-layer';wrap.append(layer);const content=await page.getTextContent();
+  for(const it of content.items){if(!it.str?.trim())continue;const t=pdfjsLib.Util.transform(vp.transform,it.transform),h=Math.hypot(t[2],t[3]),x=t[4],y=t[5]-h,w=Math.max(it.width*scale,10),el=document.createElement('textarea');
+   Object.assign(el.style,{left:x+'px',top:y+'px',width:Math.max(w,12)+'px',height:Math.max(h+3,11)+'px',fontSize:Math.max(h,6)+'px',lineHeight:Math.max(h,6)+'px'});
+   el.className='pdf-edit';el.value=it.str;el.dataset.original=it.str;el.dataset.page=String(n-1);el.dataset.x=String(x);el.dataset.y=String(vp.height-y-h);el.dataset.w=String(w);el.dataset.h=String(h);el.dataset.fs=String(Math.max(h,6));el.addEventListener('focus',()=>{el.style.color='#17221f';el.style.background='#fff'});el.addEventListener('blur',()=>{if(el.value===el.dataset.original){el.style.color='transparent';el.style.background='transparent'}});layer.append(el);
+  }
+  state.pdfPages.push({width:vp.width,height:vp.height});
+ }
+}
+$('#downloadDocx').addEventListener('click',async()=>{
+ try{
+  const doc=new DOMParser().parseFromString(state.xml,'application/xml'),ns='http://schemas.openxmlformats.org/wordprocessingml/2006/main',paras=[...doc.getElementsByTagNameNS(ns,'p')],edited=[...$('#documentHost').querySelectorAll('[data-editable="1"]')];
+  edited.forEach((p,i)=>{const target=paras[i];if(!target)return;const runs=[...target.getElementsByTagNameNS(ns,'t')],value=p.innerText.replace(/\r?\n/g,' ');if(runs.length){runs[0].textContent=value;runs[0].setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve');runs.slice(1).forEach(r=>r.textContent='')}else if(value){const run=doc.createElementNS(ns,'w:r'),t=doc.createElementNS(ns,'w:t');t.textContent=value;run.append(t);target.append(run)}});
+  state.zip.file('word/document.xml',new XMLSerializer().serializeToString(doc));const blob=await state.zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});download(blob,state.fileName+'-edited.docx');toast('DOCX exported. Review it in Word before sending.');
+ }catch(e){console.error(e);toast('DOCX export failed: '+e.message)}
+});
+$('#downloadPdf').addEventListener('click',async()=>{
+ try{
+  if(state.type!=='pdf')return;if(!window.PDFLib)throw Error('PDF export library did not load.');
+  const doc=await PDFLib.PDFDocument.load(state.original.slice(0)),font=await doc.embedFont(PDFLib.StandardFonts.Helvetica),pages=doc.getPages();
+  [...document.querySelectorAll('.pdf-edit')].forEach(el=>{if(el.value===el.dataset.original)return;const i=Number(el.dataset.page),p=pages[i],pd=state.pdfPages[i];if(!p)return;const sx=p.getWidth()/pd.width,sy=p.getHeight()/pd.height,x=Number(el.dataset.x)*sx,y=Number(el.dataset.y)*sy,w=Number(el.dataset.w)*sx,h=Number(el.dataset.h)*sy,fs=Number(el.dataset.fs)*sy;
+   p.drawRectangle({x,y,width:Math.max(w,12),height:Math.max(h+2,10),color:PDFLib.rgb(1,1,1)});
+   p.drawText(el.value.replace(/\n/g,' '),{x,y:y+1,font,size:Math.max(5,Math.min(fs,28)),color:PDFLib.rgb(.08,.1,.09),maxWidth:Math.max(w+40,35)});
+  });
+  download(new Blob([await doc.save()],{type:'application/pdf'}),state.fileName+'-edited.pdf');toast('PDF exported. Please review text placement and font matching.');
+ }catch(e){console.error(e);toast('PDF export failed: '+e.message)}
+});
 $('#year').textContent=new Date().getFullYear();
-initDB().then(()=>setStatus('Ready · saves stay on this device')).catch(()=>setStatus('Browser storage unavailable'));
 })();
