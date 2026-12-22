@@ -1,88 +1,9 @@
 <!doctype html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#f7f8fc">
-  <meta name="description" content="Build a polished CV with professional templates and a live preview.">
-  <title>CreateMyCV — Build a better CV</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
-</head>
-<body>
-  <header class="topbar">
-    <a class="brand" href="#" aria-label="CreateMyCV home"><span class="brand-mark">e</span><span>EditMy<span class="brand-accent">CV</span></span></a>
-    <div class="topbar-center"><span class="save-dot"></span><span id="saveStatus">All changes saved locally</span></div>
-    <div class="top-actions">
-      <button class="btn btn-quiet" id="startOverBtn">Start over</button>
-      <button class="btn btn-outline" id="downloadDocxBtn">Download DOCX</button>
-      <button class="btn btn-primary" id="downloadPdfBtn"><span>↓</span> Export PDF</button>
-    </div>
-  </header>
-
-  <main class="app-shell">
-    <aside class="editor-panel">
-      <div class="panel-heading">
-        <div><p class="eyebrow">YOUR DOCUMENT</p><h1>Build your CV</h1></div>
-        <span class="step-count">01 / 03</span>
-      </div>
-      <div class="template-block">
-        <div class="section-title-row"><h2>Choose a template</h2><button class="text-button" id="showTemplatesBtn">View all</button></div>
-        <div class="template-grid" id="templateGrid">
-          <button class="template-option active" data-template="ats"><span class="mini-page mini-ats"><i></i><i></i><b></b><i></i><i></i><i></i></span><span>ATS Classic</span></button>
-          <button class="template-option" data-template="modern"><span class="mini-page mini-modern"><i></i><b></b><i></i><i></i><i></i></span><span>Modern</span></button>
-          <button class="template-option" data-template="minimal"><span class="mini-page mini-minimal"><i></i><i></i><b></b><i></i><i></i></span><span>Minimal</span></button>
-          <button class="template-option" data-template="corporate"><span class="mini-page mini-corporate"><b></b><i></i><i></i><i></i><i></i></span><span>Corporate</span></button>
-          <button class="template-option" data-template="creative"><span class="mini-page mini-creative"><b></b><i></i><i></i><i></i><i></i></span><span>Creative</span></button>
-          <button class="template-option" data-template="dipesh"><span class="mini-page mini-dipesh"><i></i><i></i><b></b><i></i><i></i></span><span>Classic CV</span></button>
-          <button class="template-option" data-template="passport"><span class="mini-page mini-passport"><b></b><i></i><i></i><i></i><i></i></span><span>Photo CV</span></button>
-        </div>
-      </div>
-
-      <div class="editor-toolbar">
-        <div class="section-title-row"><h2>Customize design</h2><span class="tiny-label">LIVE</span></div>
-        <div class="control-grid">
-          <label class="control-field wide">Font family
-            <select id="fontFamily"><option value="Arial">Arial</option><option value="Calibri">Calibri</option><option value="Inter">Inter</option><option value="Georgia">Georgia</option><option value="Times New Roman">Times New Roman</option><option value="Verdana">Verdana</option><option value="Manrope">Manrope</option></select>
-          </label>
-          <label class="control-field">Body size <select id="bodySize"><option>9</option><option>9.5</option><option selected>10</option><option>10.5</option><option>11</option><option>11.5</option><option>12</option></select></label>
-          <label class="control-field">Name size <select id="nameSize"><option>20</option><option>22</option><option selected>26</option><option>28</option><option>30</option><option>32</option></select></label>
-          <label class="control-field color-field">Accent color <input id="accentColor" type="color" value="#3157d5"></label>
-          <label class="control-field color-field">Text color <input id="textColor" type="color" value="#252a35"></label>
-          <label class="control-field">Line spacing <select id="lineSpacing"><option value="1.2">Compact</option><option value="1.35" selected>Normal</option><option value="1.5">Relaxed</option></select></label>
-          <label class="control-field">Alignment <select id="textAlign"><option value="left">Left</option><option value="justify">Justified</option></select></label>
-        </div>
-      </div>
-
-      <div class="content-editor">
-        <div class="section-title-row"><div><p class="eyebrow">YOUR CONTENT</p><h2>Edit sections</h2></div><div class="editor-mode-actions"><button class="btn btn-small btn-outline" id="wholeCvToggle">Edit whole CV</button><button class="btn btn-small btn-outline" id="addSectionBtn">＋ Add section</button></div></div>
-        <div id="wholeCvEditor" class="whole-cv-editor" hidden><p>Edit the complete CV in one place. Use <code>## Section name</code> on a separate line to start each section.</p><textarea id="wholeCvText" spellcheck="true"></textarea><button class="btn btn-small btn-primary" id="applyWholeCv">Apply to CV</button></div>
-        <div class="photo-upload-row" id="photoUploadRow" hidden><label class="photo-upload-label">Passport photo <input id="photoInput" type="file" accept="image/*"></label><button id="removePhoto" class="text-button" type="button">Remove photo</button><span>Portrait photo is cropped to passport proportions.</span></div>
-        <div id="sectionEditors" class="section-editors"></div>
-        <div class="editor-bottom"><button class="btn btn-outline btn-block" id="addSectionBottom">＋ Add another section</button><p>Changes appear in your CV preview instantly.</p></div>
-      </div>
-    </aside>
-
-    <section class="preview-panel">
-      <div class="preview-header">
-        <div><p class="eyebrow">LIVE DOCUMENT</p><h2>Your CV preview</h2></div>
-        <div class="preview-tools"><span id="pageCount">1 page</span><button id="zoomOut" aria-label="Zoom out">−</button><span id="zoomValue">85%</span><button id="zoomIn" aria-label="Zoom in">＋</button><button id="fitPage" class="fit-button">Fit</button></div>
-      </div>
-      <div class="preview-workspace" id="previewWorkspace">
-        <div class="paper-zoom" id="paperZoom"><article class="cv-paper template-ats" id="cvPaper" aria-label="Live CV preview"></article></div>
-      </div>
-      <div class="preview-footer"><span><span class="live-indicator"></span> Live preview</span><span>Designed for A4 · Export-ready layout</span></div>
-    </section>
-  </main>
-
-  <dialog id="templateDialog" class="template-dialog">
-    <div class="dialog-head"><div><p class="eyebrow">DESIGN LIBRARY</p><h2>Choose your CV style</h2></div><button class="icon-button" id="closeTemplates" aria-label="Close">×</button></div>
-    <div class="dialog-templates" id="dialogTemplates"></div>
-  </dialog>
-  <div class="toast" id="toast" role="status"></div>
-  <script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
-  <script src="app.js"></script>
-</body>
-</html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f5f6fa"><meta name="description" content="Create and edit a professional CV with CreateMyCV."><title>CreateMyCV — CV Editor</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="styles.css"></head>
+<body><header class="topbar"><a class="brand" href="#"><span class="brand-mark">C</span><span>CreateMy<span class="brand-accent">CV</span></span></a><span id="saveStatus">Saved locally</span><div class="top-actions"><button class="btn btn-quiet" id="resetBtn">Start over</button><button class="btn btn-outline" id="docxBtn">Download DOCX</button><button class="btn btn-primary" id="pdfBtn">Export PDF</button></div></header>
+<main class="workspace"><aside class="left-panel"><h1>Choose a template</h1><p class="muted">Choose a design. Then edit directly on the document.</p><div class="template-grid" id="templates">
+<button class="template-option active" data-template="ats"><span class="mini-page"><b></b><i></i><i></i><i></i></span>ATS Classic</button><button class="template-option" data-template="modern"><span class="mini-page modern"><b></b><i></i><i></i></span>Modern</button><button class="template-option" data-template="minimal"><span class="mini-page"><i></i><b></b><i></i></span>Minimal</button><button class="template-option" data-template="corporate"><span class="mini-page corporate"><b></b><i></i><i></i></span>Corporate</button><button class="template-option" data-template="creative"><span class="mini-page creative"><b></b><i></i><i></i></span>Creative</button><button class="template-option" data-template="dipesh"><span class="mini-page"><b></b><i></i><i></i></span>Classic CV</button><button class="template-option" data-template="passport"><span class="mini-page"><b></b><i></i><i></i></span>Photo CV</button></div>
+<div class="side-tip"><b>Quick tip</b><p>Click any text on the page to edit it. Drag a section using its handle to move the entire section.</p></div></aside>
+<section class="document-area"><div class="document-top"><div><h2>CV editor</h2><span class="muted">Your document is directly editable</span></div><div class="doc-actions"><button class="btn btn-outline" id="addSection">＋ Add new section</button></div></div>
+<div class="word-toolbar" aria-label="Text formatting"><button data-cmd="bold" title="Bold"><b>B</b></button><button data-cmd="italic" title="Italic"><i>I</i></button><button data-cmd="underline" title="Underline"><u>U</u></button><span class="toolbar-sep"></span><button data-cmd="insertUnorderedList" title="Bulleted list">• List</button><button data-cmd="insertOrderedList" title="Numbered list">1. List</button><span class="toolbar-sep"></span><button data-cmd="justifyLeft" title="Align left">☰</button><button data-cmd="justifyCenter" title="Center">≡</button><button data-cmd="justifyRight" title="Align right">☷</button><select id="fontSelect" aria-label="Font"><option>Arial</option><option>Calibri</option><option>Georgia</option><option>Times New Roman</option><option>Verdana</option><option>Manrope</option></select><select id="sizeSelect" aria-label="Font size"><option value="1">8</option><option value="2">10</option><option value="3" selected>12</option><option value="4">14</option><option value="5">18</option><option value="6">24</option><option value="7">32</option></select><label class="color-tool" title="Text color">A<input type="color" id="textColor" value="#252a35"></label><label class="color-tool" title="Highlight color">▰<input type="color" id="highlightColor" value="#fff2a8"></label></div>
+<div class="paper-wrap"><article id="cvPaper" class="cv-paper template-ats" aria-label="Editable CV"></article></div><p class="editor-hint">Everything on the page is editable. Select text first, then use the toolbar to format it.</p></section></main><div class="toast" id="toast"></div><script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script><script src="app.js"></script></body></html>
