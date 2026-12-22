@@ -83,7 +83,7 @@ function buildPdfSections(){
  edits.forEach(el=>{
   const value=el.value.trim();if(!value)return;
   const heading=knownHeadings.test(value)||((value.length<42&&value===value.toUpperCase()&&/[A-Z]/.test(value)));
-  if(heading){current={kind:'pdf',heading:value,items:[]};state.docxSections.push(current)}
+  if(heading){current={kind:'pdf',heading:value,headingEl:el,items:[]};state.docxSections.push(current)}
   else {if(!current){current={kind:'pdf',heading:'General information',items:[]};state.docxSections.push(current)}current.items.push(el)}
  });
  renderSectionEditor();
@@ -99,7 +99,7 @@ function renderSectionEditor(){
   head.append(label,count);card.append(head);
   if(section.kind==='docx'){
    if(section.headingIndex!==null){
-    const h=document.createElement('input');h.className='section-heading-edit';h.value=section.heading;h.setAttribute('aria-label','Section heading');h.addEventListener('input',()=>{section.heading=h.value;label.textContent=h.value});card.append(h);
+    const h=document.createElement('input');h.className='section-heading-edit';h.value=section.heading;h.setAttribute('aria-label','Section heading');h.addEventListener('input',()=>{section.heading=h.value;label.textContent=h.value;if(section.headingEl)section.headingEl.value=h.value});card.append(h);
    }
    const content=document.createElement('textarea');content.className='section-content-edit';content.value=section.items.map(x=>x.text).join('\n');content.placeholder='Add section content, one paragraph per line…';content.setAttribute('aria-label',section.heading+' content');
    content.addEventListener('input',()=>{section.editedLines=content.value.split(/\r?\n/)});card.append(content);
