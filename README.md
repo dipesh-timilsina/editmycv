@@ -1,24 +1,24 @@
 # EditMyCV
 
-Browser-only CV editor hosted on GitHub and Vercel.
+EditMyCV is a browser-based CV builder with professional templates, structured editable sections, live A4 preview, and PDF/DOCX export.
 
 ## Features
-- Import DOCX and render the Word document using docx-preview.
-- Edit text directly in rendered paragraphs and export an updated DOCX.
-- Import selectable-text PDFs, keep the original page artwork, and edit text fragments with positioned overlays.
-- Export edited PDFs.
-- No EditMyCV backend or API key.
+- Start with a ready-made CV and choose from ATS Classic, Modern Two-Column, Minimalist, Corporate, Creative, or the classic single-column style based on the owner's existing CV.
+- Edit your name, headline, contact details, and section content.
+- Add, remove, rename, and reorder sections.
+- Add bullet lines and edit paragraphs.
+- Customize font family, body and name sizes, text and accent colors, line spacing, and alignment.
+- Preview changes live in an A4 document view and adjust zoom.
+- Export PDF through the browser print dialog (choose Save as PDF).
+- Export an editable DOCX document.
+- Automatically save the current draft in browser local storage.
 
 ## Deploy
-Import this repository into Vercel, select Other, leave the build command empty and set output directory to the repository root.
+Import this repository into Vercel. Choose the Other framework preset, leave the build command empty, and use the repository root as the output directory. No backend or environment variables are required.
 
-## Fidelity and limitations
-- DOCX export edits text in the original Word XML, preserving document-level structure, paragraph properties, numbering and most existing styles. If a paragraph contains several differently formatted text runs, edited text is placed in the first run's formatting. Review complex paragraphs, headers, footers and embedded objects in Word.
-- PDF export covers changed text with a white rectangle and draws replacement text over the original page. This is best for plain backgrounds; complex backgrounds, unusual fonts, and long replacements may need manual review.
-- Scanned PDFs are not OCR processed.
-- PDF.js may split a visual line into multiple editable fragments.
-- DOCX-to-PDF export is not included. Export DOCX and use Word or LibreOffice to save as PDF.
-- CDN libraries require internet access.
-
-## Privacy
-Files are processed in the browser and are not sent to an EditMyCV server.
+## Notes
+- EditMyCV is a client-side app. CV content stays in the user's browser local storage; it is not uploaded to an EditMyCV server.
+- DOCX export uses the selected content and core typography settings. It is a clean generated document, not a byte-for-byte copy of the browser preview.
+- PDF export uses the browser's print engine. In the print dialog, choose Save as PDF and enable background graphics if you want template accent backgrounds.
+- The DOCX export library is loaded from a CDN, so an internet connection is needed for that feature.
+- This is an initial rebuild. Review exported documents before sending them to employers.
