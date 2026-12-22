@@ -65,7 +65,7 @@ function addBlock(kind){
   const section=prompt('Which section does this entry belong to? (for example, Projects)');if(section===null)return;
   title=prompt('Entry title (for example, EditMyCV — CV editor):');if(!title||!title.trim())return;
   body=prompt('Entry details, responsibilities, technologies or dates:')||'';
-  state.additions.push({kind:'section',title:section.trim(),body:'',id:crypto.randomUUID()});
+  if(!state.additions.some(item=>item.kind==='section'&&item.title.toLowerCase()===section.trim().toLowerCase()))state.additions.push({kind:'section',title:section.trim(),body:'',id:crypto.randomUUID()});
  }
  state.additions.push({kind,title:title.trim(),body,id:crypto.randomUUID()});
  renderAdditions();
@@ -116,10 +116,9 @@ $('#downloadPdf').addEventListener('click',async()=>{
    p.drawText(el.value.replace(/\n/g,' '),{x,y:y+1,font,size:Math.max(5,Math.min(fs,28)),color:PDFLib.rgb(.08,.1,.09),maxWidth:Math.max(w+40,35)});
   });
   if(state.additions.length){
-   const base=pages[0],page=doc.addPage([base.getWidth(),base.getHeight()]),margin=48,size=12,line=17;let y=page.getHeight()-margin;
+   const base=pages[0],margin=48,size=12,line=17;let target=doc.addPage([base.getWidth(),base.getHeight()]),y=target.getHeight()-margin;
    for(const item of state.additions){
-    if(y<margin+line){y=page.getHeight()-margin;const extra=doc.addPage([base.getWidth(),base.getHeight()]);pageRef=extra}
-    const target=typeof pageRef!=='undefined'?pageRef:page;
+    if(y<margin+line*2){target=doc.addPage([base.getWidth(),base.getHeight()]);y=target.getHeight()-margin;}
     target.drawText(item.title,{x:margin,y,size:item.kind==='section'?16:13,font, color:PDFLib.rgb(.10,.22,.17),maxWidth:target.getWidth()-margin*2});y-=line+3;
     const paragraphs=(item.body||'').split(/\r?\n/);
     for(const para of paragraphs){const words=para.split(/\s+/);let row='';for(const word of words){const test=row?row+' '+word:word;if(font.widthOfTextAtSize(test,size)>target.getWidth()-margin*2){target.drawText(row,{x:margin,y,size,font,color:PDFLib.rgb(.15,.17,.16)});y-=line;row=word}else row=test}if(row){target.drawText(row,{x:margin,y,size,font,color:PDFLib.rgb(.15,.17,.16)});y-=line}}
