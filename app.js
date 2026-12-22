@@ -104,7 +104,7 @@ function renderSectionEditor(){
    const content=document.createElement('textarea');content.className='section-content-edit';content.value=section.items.map(x=>x.text).join('\n');content.placeholder='Add section content, one paragraph per line…';content.setAttribute('aria-label',section.heading+' content');
    content.addEventListener('input',()=>{section.editedLines=content.value.split(/\r?\n/)});card.append(content);
   }else{
-   if(section.heading){const h=document.createElement('input');h.className='section-heading-edit';h.value=section.heading;h.addEventListener('input',()=>{section.heading=h.value;label.textContent=h.value});card.append(h)}
+   if(section.heading){const h=document.createElement('input');h.className='section-heading-edit';h.value=section.heading;h.addEventListener('input',()=>{section.heading=h.value;label.textContent=h.value;if(section.headingEl)section.headingEl.value=h.value});card.append(h)}
    section.items.forEach((el,i)=>{const line=document.createElement('textarea');line.className='section-content-edit pdf-section-line';line.rows=1;line.value=el.value;line.setAttribute('aria-label','Text line '+(i+1));line.addEventListener('input',()=>{el.value=line.value});card.append(line)});
   }
   root.append(card);
