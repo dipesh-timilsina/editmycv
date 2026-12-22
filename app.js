@@ -1,10 +1,15 @@
 (() => {
 'use strict';
 const $=s=>document.querySelector(s);
-const state={type:null,original:null,zip:null,xml:null,fileName:'my-cv',pdfPages:[],additions:[],docxSections:[]};
-let timer;
+const state={type:null,original:null,zip:null,xml:null,fileName:'my-cv',pdfPages:[],additions:[],docxSections:[],pasteMode:'match',zoom:1,mobileView:'editor'};
+let timer,previewTimer;
 function toast(s){const e=$('#toast');e.textContent=s;e.classList.add('show');clearTimeout(timer);timer=setTimeout(()=>e.classList.remove('show'),3000)}
 function status(s){$('#fileStatus').textContent=s}
+function setZoom(next){state.zoom=Math.max(.6,Math.min(1.5,next));$('#previewScale').style.zoom=String(state.zoom);$('#zoomLabel').textContent=Math.round(state.zoom*100)+'%'}
+$('#zoomIn').addEventListener('click',()=>setZoom(state.zoom+.1));$('#zoomOut').addEventListener('click',()=>setZoom(state.zoom-.1));
+function setMobileView(view){state.mobileView=view;$('.editor-pane').classList.toggle('mobile-hidden',view!=='editor');$('.preview-pane').classList.toggle('mobile-hidden',view!=='preview');$('#showEditor').classList.toggle('active',view==='editor');$('#showPreview').classList.toggle('active',view==='preview')}
+$('#showEditor').addEventListener('click',()=>setMobileView('editor'));$('#showPreview').addEventListener('click',()=>setMobileView('preview'));
+$('#pasteMode').addEventListener('change',e=>{state.pasteMode=e.target.value;$('#notice').textContent=state.pasteMode==='match'?'Smart paste: pasted text is cleaned and adopts the target section’s original paragraph styling.':state.pasteMode==='plain'?'Plain text: pasted styling is removed; line breaks and bullet characters are kept as text.':'Keep formatting: pasted text structure is retained where supported; review the preview because some source styling may not transfer.'});
 function download(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1500)}
 function open(){ $('#editorModal').classList.remove('hidden');document.body.style.overflow='hidden'}
 function close(){ $('#editorModal').classList.add('hidden');document.body.style.overflow=''}
@@ -38,12 +43,12 @@ async function loadDocx(){
  await window.docx.renderAsync(state.original,host,null,{className:'docx',inWrapper:true,ignoreWidth:false,ignoreHeight:false,breakPages:true,renderHeaders:true,renderFooters:true,renderFootnotes:true,renderEndnotes:true});
  host.querySelectorAll('.docx p').forEach(p=>{p.contentEditable='false';p.removeAttribute('data-editable')});
  buildDocxSections();
- $('#notice').textContent='DOCX: detected sections are grouped below. Edit the complete content of each section; original paragraph styles, bullets and run formatting are retained as far as the source structure allows.';
+ $('#notice').textContent='DOCX: edit sections on the left and watch the original document update on the right. Match original paste mode is selected by default.';
 }
 async function loadPdf(){
  if(!window.pdfjsLib)throw Error('PDF reader library did not load.');
  const pdf=await pdfjsLib.getDocument({data:new Uint8Array(state.original.slice(0))}).promise,host=$('#documentHost');
- $('#notice').textContent='PDF: click text fragments to edit. New sections and entries are added on a separate page so your original pages remain intact.';
+ $('#notice').textContent='PDF: click text fragments in the live preview to edit. New sections are added after the original pages; check layout before export.';
  for(let n=1;n<=pdf.numPages;n++){
   const page=await pdf.getPage(n),scale=1.3,vp=page.getViewport({scale}),wrap=document.createElement('div');wrap.className='pdf-page';wrap.style.width=vp.width+'px';wrap.style.height=vp.height+'px';
   const canvas=document.createElement('canvas');canvas.width=Math.ceil(vp.width);canvas.height=Math.ceil(vp.height);canvas.style.width=vp.width+'px';canvas.style.height=vp.height+'px';wrap.append(canvas);host.append(wrap);await page.render({canvasContext:canvas.getContext('2d'),viewport:vp}).promise;
@@ -99,16 +104,23 @@ function renderSectionEditor(){
   head.append(label,count);card.append(head);
   if(section.kind==='docx'){
    if(section.headingIndex!==null){
-    const h=document.createElement('input');h.className='section-heading-edit';h.value=section.heading;h.setAttribute('aria-label','Section heading');h.addEventListener('input',()=>{section.heading=h.value;label.textContent=h.value;if(section.headingEl)section.headingEl.value=h.value});card.append(h);
+    const h=document.createElement('input');h.className='section-heading-edit';h.value=section.heading;h.setAttribute('aria-label','Section heading');h.addEventListener('input',()=>{section.heading=h.value;label.textContent=h.value;if(section.headingEl)section.headingEl.value=h.value;scheduleLivePreview()});h.addEventListener('paste',e=>handleSmartPaste(e,h));card.append(h);
    }
    const content=document.createElement('textarea');content.className='section-content-edit';content.value=section.items.map(x=>x.text).join('\n');content.placeholder='Add section content, one paragraph per line…';content.setAttribute('aria-label',section.heading+' content');
-   content.addEventListener('input',()=>{section.editedLines=content.value.split(/\r?\n/)});card.append(content);
+   content.addEventListener('input',()=>{section.editedLines=content.value.split(/\r?\n/);scheduleLivePreview()});content.addEventListener('paste',e=>handleSmartPaste(e,content));card.append(content);
   }else{
    if(section.heading){const h=document.createElement('input');h.className='section-heading-edit';h.value=section.heading;h.addEventListener('input',()=>{section.heading=h.value;label.textContent=h.value;if(section.headingEl)section.headingEl.value=h.value});card.append(h)}
    section.items.forEach((el,i)=>{const line=document.createElement('textarea');line.className='section-content-edit pdf-section-line';line.rows=1;line.value=el.value;line.setAttribute('aria-label','Text line '+(i+1));line.addEventListener('input',()=>{el.value=line.value});card.append(line)});
   }
   root.append(card);
  });
+}
+function handleSmartPaste(event,field){
+ const mode=state.pasteMode;event.preventDefault();const data=event.clipboardData;let value=data.getData('text/plain');
+ if(mode==='match')value=value.replace(/[\t ]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
+ if(mode==='plain')value=value.replace(/\r/g,'').replace(/[\u200B-\u200D\uFEFF]/g,'');
+ if(mode==='keep'){const html=data.getData('text/html');if(html){const parsed=new DOMParser().parseFromString(html,'text/html');value=parsed.body.innerText||value;toast('Pasted text structure. Some source styling may not transfer into the original CV format.')}}
+ const start=field.selectionStart??field.value.length,end=field.selectionEnd??field.value.length;field.setRangeText(value,start,end,'end');field.dispatchEvent(new Event('input',{bubbles:true}));
 }
 function setParagraphText(p,value,doc){
  const ns='http://schemas.openxmlformats.org/wordprocessingml/2006/main',texts=[...p.getElementsByTagNameNS(ns,'t')];
@@ -118,6 +130,15 @@ function setParagraphText(p,value,doc){
  if(value.length>total){texts[texts.length-1].textContent+=value.slice(total)}
 }
 
+function scheduleLivePreview(){if(state.type!=='docx')return;clearTimeout(previewTimer);previewTimer=setTimeout(renderLiveDocxPreview,220)}
+function buildEditedXml(){
+ const doc=new DOMParser().parseFromString(state.xml,'application/xml'),ns='http://schemas.openxmlformats.org/wordprocessingml/2006/main',body=doc.getElementsByTagNameNS(ns,'body')[0],paras=[...(body?.getElementsByTagNameNS(ns,'p')||[])];
+ state.docxSections.forEach(section=>{if(section.headingIndex!==null){const hp=paras[section.headingIndex];if(hp)setParagraphText(hp,section.heading,doc)}if(section.editedLines){const lines=section.editedLines;section.items.forEach((item,i)=>{const p=paras[item.index];if(p)setParagraphText(p,lines[i]??'',doc)});if(lines.length>section.items.length&&section.items.length){const template=paras[section.items[section.items.length-1].index];let anchor=template;for(let i=section.items.length;i<lines.length;i++){const clone=template.cloneNode(true);setParagraphText(clone,lines[i],doc);anchor.parentNode.insertBefore(clone,anchor.nextSibling);anchor=clone}}}});
+ if(!body)throw Error('Could not locate the Word document body.');const sectPr=[...body.children].find(n=>n.localName==='sectPr');
+ state.additions.forEach(item=>{const p=doc.createElementNS(ns,'w:p'),r=doc.createElementNS(ns,'w:r'),rp=doc.createElementNS(ns,'w:rPr'),t=doc.createElementNS(ns,'w:t');if(item.kind==='section')rp.append(doc.createElementNS(ns,'w:b'));if(item.kind==='section')r.append(rp);t.textContent=item.title;t.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve');r.append(t);p.append(r);if(sectPr)body.insertBefore(p,sectPr);else body.append(p);(item.body||'').split(/\r?\n/).filter(Boolean).forEach(line=>{const bp=doc.createElementNS(ns,'w:p'),br=doc.createElementNS(ns,'w:r'),bt=doc.createElementNS(ns,'w:t');bt.textContent=line;bt.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve');br.append(bt);bp.append(br);if(sectPr)body.insertBefore(bp,sectPr);else body.append(bp)})});
+ return new XMLSerializer().serializeToString(doc);
+}
+async function renderLiveDocxPreview(){try{const zip=await JSZip.loadAsync(state.original),xml=buildEditedXml();zip.file('word/document.xml',xml);const bytes=await zip.generateAsync({type:'arraybuffer'});$('#documentHost').innerHTML='';await window.docx.renderAsync(bytes,$('#documentHost'),null,{className:'docx',inWrapper:true,ignoreWidth:false,ignoreHeight:false,breakPages:true,renderHeaders:true,renderFooters:true,renderFootnotes:true,renderEndnotes:true});renderAdditions()}catch(err){console.warn('Live preview refresh failed',err)}}
 function addBlock(kind){
  if(!state.type)return;
  let title='',body='';
@@ -131,7 +152,7 @@ function addBlock(kind){
   if(!state.additions.some(item=>item.kind==='section'&&item.title.toLowerCase()===section.trim().toLowerCase()))state.additions.push({kind:'section',title:section.trim(),body:'',id:crypto.randomUUID()});
  }
  state.additions.push({kind,title:title.trim(),body,id:crypto.randomUUID()});
- renderAdditions();
+ renderAdditions();scheduleLivePreview();
  status(state.fileName+' · '+state.additions.length+' added item(s)');
 }
 function renderAdditions(){
@@ -158,17 +179,7 @@ function appendXmlParagraph(doc,body,text,bold=false){
 }
 $('#downloadDocx').addEventListener('click',async()=>{
  try{
-  const doc=new DOMParser().parseFromString(state.xml,'application/xml'),ns='http://schemas.openxmlformats.org/wordprocessingml/2006/main',body=doc.getElementsByTagNameNS(ns,'body')[0],paras=[...(body?.getElementsByTagNameNS(ns,'p')||[])];
-  state.docxSections.forEach(section=>{if(section.headingIndex!==null){const hp=paras[section.headingIndex];if(hp)setParagraphText(hp,section.heading,doc)}
-   if(section.editedLines){const lines=section.editedLines;section.items.forEach((item,i)=>{const p=paras[item.index];if(p)setParagraphText(p,lines[i]??'',doc)});
-    if(lines.length>section.items.length&&section.items.length){const template=paras[section.items[section.items.length-1].index];let anchor=template;for(let i=section.items.length;i<lines.length;i++){const clone=template.cloneNode(true);setParagraphText(clone,lines[i],doc);anchor.parentNode.insertBefore(clone,anchor.nextSibling);anchor=clone}}}
-  });
-  if(!body)throw Error('Could not locate the Word document body.');
-  const sectPr=[...body.children].find(n=>n.localName==='sectPr');
-  state.additions.forEach(item=>{const p=doc.createElementNS(ns,'w:p'),r=doc.createElementNS(ns,'w:r'),rp=doc.createElementNS(ns,'w:rPr'),t=doc.createElementNS(ns,'w:t');if(item.kind==='section')rp.append(doc.createElementNS(ns,'w:b'));if(item.kind==='section')r.append(rp);t.textContent=item.title;t.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve');r.append(t);p.append(r);if(sectPr)body.insertBefore(p,sectPr);else body.append(p);
-   if(item.body.trim()){const lines=item.body.split(/\r?\n/);lines.forEach(line=>{const bp=doc.createElementNS(ns,'w:p'),br=doc.createElementNS(ns,'w:r'),bt=doc.createElementNS(ns,'w:t');bt.textContent=line;bt.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve');br.append(bt);bp.append(br);if(sectPr)body.insertBefore(bp,sectPr);else body.append(bp)})}
-  });
-  state.zip.file('word/document.xml',new XMLSerializer().serializeToString(doc));
+  const xml=buildEditedXml();state.zip.file('word/document.xml',xml);
   const blob=await state.zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
   download(blob,state.fileName+'-edited.docx');toast('DOCX exported. Review the new sections in Word.');
  }catch(e){console.error(e);toast('DOCX export failed: '+e.message)}
