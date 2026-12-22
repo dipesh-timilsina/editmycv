@@ -120,7 +120,7 @@ function handleSmartPaste(event,field){
  const mode=state.pasteMode;event.preventDefault();const data=event.clipboardData;let value=data.getData('text/plain');
  if(mode==='match')value=value.replace(/[\t ]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
  if(mode==='plain')value=value.replace(/\r/g,'').replace(/[\u200B-\u200D\uFEFF]/g,'');
- if(mode==='keep'){const html=data.getData('text/html');if(html){const parsed=new DOMParser().parseFromString(html,'text/html');value=parsed.body.innerText||value;value=value.replace(/\\n{3,}/g,'\\n\\n')}}
+ if(mode==='keep'){const html=data.getData('text/html');if(html){const parsed=new DOMParser().parseFromString(html,'text/html');value=parsed.body.innerText||value;value=value.replace(/\n{3,}/g,'\n\n')}}
  const start=field.selectionStart??field.value.length,end=field.selectionEnd??field.value.length;field.setRangeText(value,start,end,'end');field.dispatchEvent(new Event('input',{bubbles:true}));
 }
 function setParagraphText(p,value,doc){
